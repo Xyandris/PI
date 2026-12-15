@@ -1,12 +1,15 @@
 #include <charconv>
 #include <chrono>
 #include <cstdint>
+#include <deque>
 #include <exception>
 #include <iomanip>
 #include <iostream>
+#include <numeric>
 #include <string_view>
 #include <system_error>
 #include <thread>
+#include <vector>
 
 bool parsePositiveInteger(std::string_view text, std::uint64_t& number)
 {
@@ -32,26 +35,46 @@ double sumMidpoints(std::uint64_t begin, std::uint64_t end, double step)
     return sum;
 }
 
-double approximatePi(std::uint64_t intervals)
+double approximatePi(std::uint64_t intervals, std::uint64_t threadCount)
 {
     const double step = 1.0 / static_cast<double>(intervals);
-    const std::uint64_t middle = intervals / 2;
-    double secondHalf = 0.0;
+    const std::uint64_t blockSize = intervals / threadCount;
+    std::deque<double> partialSums;
+    std::vector<std::thread> workers;
 
-    // Dodatkowy wątek liczy drugą część przedziału.
-    std::thread worker([&secondHalf, middle, intervals, step] {
-        secondHalf = sumMidpoints(middle, intervals, step);
-    });
-    const double firstHalf = sumMidpoints(0, middle, step);
+    const auto joinWorkers = [&workers] {
+        for (auto& worker : workers) {
+            worker.join();
+        }
+    };
 
-    worker.join();
-    return (firstHalf + secondHalf) * step;
+    try {
+        std::uint64_t begin = 0;
+        for (std::uint64_t index = 0; index < threadCount; ++index) {
+            // Ostatni wątek liczy także podprzedziały z reszty dzielenia.
+            const std::uint64_t end = index + 1 == threadCount ? intervals : begin + blockSize;
+
+            // Dopisywanie do deque zachowuje referencje do wcześniejszych sum.
+            double& partialSum = partialSums.emplace_back(0.0);
+            workers.emplace_back([&partialSum, begin, end, step] {
+                partialSum = sumMidpoints(begin, end, step);
+            });
+            begin = end;
+        }
+    } catch (...) {
+        // Jeśli start się nie uda, czekamy na już uruchomione wątki.
+        joinWorkers();
+        throw;
+    }
+
+    joinWorkers();
+    return std::accumulate(partialSums.begin(), partialSums.end(), 0.0) * step;
 }
 
 int main(int argc, char* argv[])
 {
-    if (argc != 2) {
-        std::cerr << "Użycie: " << argv[0] << " <liczba_podprzedziałów>\n";
+    if (argc != 3) {
+        std::cerr << "Użycie: " << argv[0] << " <liczba_podprzedziałów> <liczba_wątków>\n";
         return 1;
     }
 
@@ -62,9 +85,15 @@ int main(int argc, char* argv[])
         return 1;
     }
 
+    std::uint64_t threadCount = 0;
+    if (!parsePositiveInteger(argv[2], threadCount)) {
+        std::cerr << "Podaj liczbę wątków jako dodatnią liczbę całkowitą.\n";
+        return 1;
+    }
+
     try {
         const auto start = std::chrono::steady_clock::now();
-        const double pi = approximatePi(intervals);
+        const double pi = approximatePi(intervals, threadCount);
         const std::chrono::duration<double> elapsed = std::chrono::steady_clock::now() - start;
 
         std::cout << "Pi: " << std::setprecision(16) << pi << '\n';
