@@ -16,6 +16,12 @@
 #include <thread>
 #include <vector>
 
+/**
+ * @brief Odczytuje dodatnią liczbę całkowitą zapisaną cyframi dziesiętnymi.
+ * @param text Tekst argumentu z wiersza poleceń.
+ * @param[out] number Odczytana wartość, jeśli funkcja zwróci true.
+ * @return true, jeśli cały tekst jest poprawną liczbą z zakresu uint64_t.
+ */
 bool parsePositiveInteger(std::string_view text, std::uint64_t& number)
 {
     const char* end = text.data() + text.size();
@@ -100,6 +106,14 @@ double approximatePi(std::uint64_t intervals, std::uint64_t threadCount)
     return static_cast<double>(total * step);
 }
 
+/**
+ * @brief Odczytuje argumenty i wypisuje przybliżenie pi oraz czas obliczeń.
+ * @param argc Liczba elementów tablicy argv.
+ * @param argv Nazwa programu, liczba podprzedziałów i liczba wątków.
+ * @retval 0 Poprawne zakończenie obliczeń.
+ * @retval 1 Nieprawidłowe argumenty.
+ * @retval 2 Błąd podczas obliczeń.
+ */
 int main(int argc, char* argv[])
 {
     if (argc != 3) {
