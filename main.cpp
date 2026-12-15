@@ -1,4 +1,5 @@
 #include <charconv>
+#include <chrono>
 #include <cstdint>
 #include <iomanip>
 #include <iostream>
@@ -43,8 +44,13 @@ int main(int argc, char* argv[])
         return 1;
     }
 
+    // Zegar monotoniczny mierzy czas od rozpoczęcia obliczeń do wyniku.
+    const auto start = std::chrono::steady_clock::now();
     const double step = 1.0 / static_cast<double>(intervals);
     const double pi = step * sumMidpoints(0, intervals, step);
+    const std::chrono::duration<double> elapsed = std::chrono::steady_clock::now() - start;
+
     std::cout << "Pi: " << std::setprecision(16) << pi << '\n';
+    std::cout << "Czas [s]: " << std::fixed << std::setprecision(9) << elapsed.count() << '\n';
     return 0;
 }
