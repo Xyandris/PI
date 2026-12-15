@@ -1,10 +1,12 @@
 #include <charconv>
 #include <chrono>
 #include <cstdint>
+#include <exception>
 #include <iomanip>
 #include <iostream>
 #include <string_view>
 #include <system_error>
+#include <thread>
 
 bool parsePositiveInteger(std::string_view text, std::uint64_t& number)
 {
@@ -30,6 +32,22 @@ double sumMidpoints(std::uint64_t begin, std::uint64_t end, double step)
     return sum;
 }
 
+double approximatePi(std::uint64_t intervals)
+{
+    const double step = 1.0 / static_cast<double>(intervals);
+    const std::uint64_t middle = intervals / 2;
+    double secondHalf = 0.0;
+
+    // Dodatkowy wątek liczy drugą część przedziału.
+    std::thread worker([&secondHalf, middle, intervals, step] {
+        secondHalf = sumMidpoints(middle, intervals, step);
+    });
+    const double firstHalf = sumMidpoints(0, middle, step);
+
+    worker.join();
+    return (firstHalf + secondHalf) * step;
+}
+
 int main(int argc, char* argv[])
 {
     if (argc != 2) {
@@ -44,13 +62,17 @@ int main(int argc, char* argv[])
         return 1;
     }
 
-    // Zegar monotoniczny mierzy czas od rozpoczęcia obliczeń do wyniku.
-    const auto start = std::chrono::steady_clock::now();
-    const double step = 1.0 / static_cast<double>(intervals);
-    const double pi = step * sumMidpoints(0, intervals, step);
-    const std::chrono::duration<double> elapsed = std::chrono::steady_clock::now() - start;
+    try {
+        const auto start = std::chrono::steady_clock::now();
+        const double pi = approximatePi(intervals);
+        const std::chrono::duration<double> elapsed = std::chrono::steady_clock::now() - start;
 
-    std::cout << "Pi: " << std::setprecision(16) << pi << '\n';
-    std::cout << "Czas [s]: " << std::fixed << std::setprecision(9) << elapsed.count() << '\n';
+        std::cout << "Pi: " << std::setprecision(16) << pi << '\n';
+        std::cout << "Czas [s]: " << std::fixed << std::setprecision(9) << elapsed.count() << '\n';
+    } catch (const std::exception& error) {
+        std::cerr << "Błąd obliczeń: " << error.what() << '\n';
+        return 2;
+    }
+
     return 0;
 }
