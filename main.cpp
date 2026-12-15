@@ -12,6 +12,23 @@ bool parsePositiveInteger(std::string_view text, std::uint64_t& number)
     return result.ec == std::errc{} && result.ptr == end && number > 0;
 }
 
+// Sumujemy wartości funkcji w środkach podprzedziałów o indeksach [begin, end).
+double sumMidpoints(std::uint64_t begin, std::uint64_t end, double step)
+{
+    // Całka z tej funkcji na przedziale [0, 1] daje liczbę pi.
+    const auto integrand = [](double x) {
+        return 4.0 / (1.0 + x * x);
+    };
+
+    double sum = 0.0;
+    for (std::uint64_t i = begin; i < end; ++i) {
+        const double midpoint = (static_cast<double>(i) + 0.5) * step;
+        sum += integrand(midpoint);
+    }
+
+    return sum;
+}
+
 int main(int argc, char* argv[])
 {
     if (argc != 2) {
@@ -27,18 +44,7 @@ int main(int argc, char* argv[])
     }
 
     const double step = 1.0 / static_cast<double>(intervals);
-
-    // Całka z tej funkcji na przedziale [0, 1] daje liczbę pi.
-    const auto integrand = [](double x) {
-        return 4.0 / (1.0 + x * x);
-    };
-
-    double sum = 0.0;
-    for (std::uint64_t i = 0; i < intervals; ++i) {
-        const double midpoint = (static_cast<double>(i) + 0.5) * step;
-        sum += integrand(midpoint);
-    }
-
-    std::cout << "Pi: " << std::setprecision(16) << sum * step << '\n';
+    const double pi = step * sumMidpoints(0, intervals, step);
+    std::cout << "Pi: " << std::setprecision(16) << pi << '\n';
     return 0;
 }
