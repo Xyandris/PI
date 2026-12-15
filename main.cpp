@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief Przybliżanie liczby pi metodą punktu środkowego.
+ */
+
 #include <charconv>
 #include <chrono>
 #include <cstdint>
@@ -18,7 +23,13 @@ bool parsePositiveInteger(std::string_view text, std::uint64_t& number)
     return result.ec == std::errc{} && result.ptr == end && number > 0;
 }
 
-// Sumujemy wartości funkcji w środkach podprzedziałów o indeksach [begin, end).
+/**
+ * @brief Sumuje wartości funkcji w środkach wybranych podprzedziałów.
+ * @param begin Indeks pierwszego podprzedziału.
+ * @param end Indeks za ostatnim podprzedziałem.
+ * @param step Szerokość podprzedziału.
+ * @return Suma wartości funkcji w wyznaczonych punktach.
+ */
 double sumMidpoints(std::uint64_t begin, std::uint64_t end, double step)
 {
     // Całka z tej funkcji na przedziale [0, 1] daje liczbę pi.
@@ -41,6 +52,15 @@ double sumMidpoints(std::uint64_t begin, std::uint64_t end, double step)
     return sum;
 }
 
+/**
+ * @brief Przybliża liczbę pi przez całkowanie funkcji 4/(1+x²) na [0, 1].
+ * @param intervals Liczba podprzedziałów.
+ * @param threadCount Liczba wątków obliczeniowych.
+ * @pre Oba parametry są większe od zera.
+ * @return Wynik metody punktu środkowego.
+ * @exception std::system_error Błąd uruchamiania wątku.
+ * @exception std::bad_alloc Błąd alokacji pamięci.
+ */
 double approximatePi(std::uint64_t intervals, std::uint64_t threadCount)
 {
     const double step = 1.0 / static_cast<double>(intervals);
