@@ -27,9 +27,15 @@ double sumMidpoints(std::uint64_t begin, std::uint64_t end, double step)
     };
 
     double sum = 0.0;
+    double roundingError = 0.0;
     for (std::uint64_t i = begin; i < end; ++i) {
         const double midpoint = (static_cast<double>(i) + 0.5) * step;
-        sum += integrand(midpoint);
+
+        // Sumowanie Kahana uwzględnia błąd zaokrąglenia z poprzedniego kroku.
+        const double correctedValue = integrand(midpoint) - roundingError;
+        const double nextSum = sum + correctedValue;
+        roundingError = (nextSum - sum) - correctedValue;
+        sum = nextSum;
     }
 
     return sum;
@@ -70,7 +76,8 @@ double approximatePi(std::uint64_t intervals, std::uint64_t threadCount)
     }
 
     joinWorkers();
-    return std::accumulate(partialSums.begin(), partialSums.end(), 0.0) * step;
+    const long double total = std::accumulate(partialSums.begin(), partialSums.end(), 0.0L);
+    return static_cast<double>(total * step);
 }
 
 int main(int argc, char* argv[])
