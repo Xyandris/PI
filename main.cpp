@@ -39,6 +39,7 @@ double approximatePi(std::uint64_t intervals, std::uint64_t threadCount)
 {
     const double step = 1.0 / static_cast<double>(intervals);
     const std::uint64_t blockSize = intervals / threadCount;
+    const std::uint64_t remainder = intervals % threadCount;
     std::deque<double> partialSums;
     std::vector<std::thread> workers;
 
@@ -51,8 +52,9 @@ double approximatePi(std::uint64_t intervals, std::uint64_t threadCount)
     try {
         std::uint64_t begin = 0;
         for (std::uint64_t index = 0; index < threadCount; ++index) {
-            // Ostatni wątek liczy także podprzedziały z reszty dzielenia.
-            const std::uint64_t end = index + 1 == threadCount ? intervals : begin + blockSize;
+            // Pierwsze wątki dostają po jednym podprzedziale z reszty dzielenia.
+            const std::uint64_t length = blockSize + (index < remainder ? 1 : 0);
+            const std::uint64_t end = begin + length;
 
             // Dopisywanie do deque zachowuje referencje do wcześniejszych sum.
             double& partialSum = partialSums.emplace_back(0.0);
